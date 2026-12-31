@@ -4,7 +4,7 @@
 // Incrementing CACHE_VERSION will kick off the install event and force
 // previously cached resources to be updated from the network.
 /** @type {string} */
-const CACHE_VERSION = '1798757211|2453269';
+const CACHE_VERSION = '1798757495|2452346';
 /** @type {string} */
 const CACHE_PREFIX = 'غوث للإنقاذ-sw-cache-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
