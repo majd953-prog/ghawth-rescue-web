@@ -355,6 +355,91 @@ html.ghawth-portrait-blocked #portrait-overlay {
 	font-weight: 700;
 	color: var(--ghawth-text);
 }
+
+/* On-Click Install Guide Modal (shown ONLY when tapping install button if beforeinstallprompt is unavailable) */
+#install-guide-modal {
+	position: fixed;
+	inset: 0;
+	z-index: 10020;
+	background: rgba(5, 11, 15, 0.78);
+	backdrop-filter: blur(8px);
+	-webkit-backdrop-filter: blur(8px);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 20px;
+	box-sizing: border-box;
+	direction: rtl;
+}
+
+@media (orientation: landscape) {
+	#install-guide-modal {
+		display: none !important;
+	}
+}
+
+.install-guide-card {
+	width: 100%;
+	max-width: 310px;
+	padding: 22px 20px 18px;
+	border-radius: 20px;
+	background: rgba(13, 27, 34, 0.96);
+	border: 1px solid rgba(46, 204, 113, 0.55);
+	box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), 0 0 24px rgba(24, 165, 88, 0.22);
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	text-align: center;
+	gap: 14px;
+	box-sizing: border-box;
+}
+
+.install-guide-logo {
+	width: 48px;
+	height: 48px;
+	border-radius: 12px;
+	background: #ffffff;
+	padding: 4px;
+	object-fit: contain;
+	box-shadow: 0 0 18px rgba(46, 204, 113, 0.4);
+}
+
+.install-guide-title {
+	margin: 0;
+	font-size: 16px;
+	font-weight: 800;
+	color: #ffffff;
+}
+
+.install-guide-step {
+	margin: 0;
+	font-size: 14px;
+	font-weight: 600;
+	line-height: 1.65;
+	color: var(--ghawth-text);
+}
+
+#install-guide-ok-btn {
+	appearance: none;
+	width: 100%;
+	min-height: 44px;
+	margin-top: 2px;
+	padding: 10px 18px;
+	border: none;
+	border-radius: 12px;
+	background: linear-gradient(135deg, var(--ghawth-accent), #117a40);
+	color: #ffffff;
+	font-family: inherit;
+	font-size: 15px;
+	font-weight: 800;
+	cursor: pointer;
+	box-shadow: 0 4px 16px rgba(24, 165, 88, 0.35);
+}
+
+#install-guide-ok-btn:active {
+	transform: scale(0.98);
+	filter: brightness(1.06);
+}
 		</style>
 	</head>
 	<body>
@@ -394,7 +479,7 @@ html.ghawth-portrait-blocked #portrait-overlay {
 				<p class="portrait-subtitle">تعمل لعبة غوث للإنقاذ بالوضع الأفقي لتوفير رؤية أوسع وتحكم مريح في مهام الإنقاذ.</p>
 				<div class="portrait-actions">
 					<button type="button" id="portrait-lock-btn">فتح بالوضع الأفقي وملء الشاشة</button>
-					<button type="button" id="pwa-install-btn" class="hidden">
+					<button type="button" id="pwa-install-btn">
 						<img src="index.180x180.png" alt="" class="pwa-install-icon" aria-hidden="true">
 						<span>تثبيت اللعبة كتطبيق</span>
 					</button>
@@ -403,6 +488,16 @@ html.ghawth-portrait-blocked #portrait-overlay {
 					<span class="ghawth-counter-dot" aria-hidden="true"></span>
 					<span id="portrait-counter-text">مرات اللعب: 1001</span>
 				</div>
+			</div>
+		</div>
+
+		<!-- Fallback Install Popup (hidden by default; shown ONLY when clicking install without beforeinstallprompt) -->
+		<div id="install-guide-modal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="install-guide-title">
+			<div class="install-guide-card">
+				<img src="index.180x180.png" alt="غوث للإنقاذ" class="install-guide-logo">
+				<h3 id="install-guide-title" class="install-guide-title">تثبيت اللعبة كتطبيق</h3>
+				<p id="install-guide-step" class="install-guide-step"></p>
+				<button type="button" id="install-guide-ok-btn">حسناً</button>
 			</div>
 		</div>
 
@@ -581,9 +676,13 @@ html.ghawth-portrait-blocked #portrait-overlay {
 
 		if (shouldBlock) {
 			wasPortraitBlocked = true;
-		} else if (wasPortraitBlocked) {
-			// User rotated from portrait into landscape: hide initial screen counter immediately
-			document.documentElement.classList.add('ghawth-rotated-to-landscape');
+		} else {
+			if (wasPortraitBlocked) {
+				// User rotated from portrait into landscape: hide initial screen counter immediately
+				document.documentElement.classList.add('ghawth-rotated-to-landscape');
+			}
+			var modal = document.getElementById('install-guide-modal');
+			if (modal) modal.classList.add('hidden');
 		}
 
 		if (portraitLockBtn) {
@@ -632,7 +731,7 @@ html.ghawth-portrait-blocked #portrait-overlay {
 		var orientationLockTriggered = false;
 		var onFirstGameTouch = function (ev) {
 			if (orientationLockTriggered) return;
-			if (ev.target && ev.target.closest && ev.target.closest('#pwa-install-btn')) {
+			if (ev.target && ev.target.closest && (ev.target.closest('#pwa-install-btn') || ev.target.closest('#install-guide-modal'))) {
 				return;
 			}
 			orientationLockTriggered = true;
@@ -645,7 +744,8 @@ html.ghawth-portrait-blocked #portrait-overlay {
 	}
 
 	/* ==========================================================
-	   3. Centered Prominent PWA Install Button (No Bottom Bar, No X, No Text Instructions)
+	   3. Always-Visible PWA Install Button + Smart On-Click Popup Fallback
+	      Hidden ONLY in standalone mode or upon switching to landscape / gameplay.
 	   ========================================================== */
 	var isStandalone =
 		window.matchMedia('(display-mode: standalone)').matches ||
@@ -654,30 +754,52 @@ html.ghawth-portrait-blocked #portrait-overlay {
 		document.referrer.indexOf('android-app://') !== -1;
 
 	var installBtn = document.getElementById('pwa-install-btn');
+	var installModal = document.getElementById('install-guide-modal');
+	var installStepEl = document.getElementById('install-guide-step');
+	var installOkBtn = document.getElementById('install-guide-ok-btn');
 	var deferredInstallPrompt = null;
 
 	function hideInstallButton() {
 		if (installBtn) installBtn.classList.add('hidden');
 	}
 
-	function showInstallButton() {
-		if (!isStandalone && installBtn) {
-			installBtn.classList.remove('hidden');
-		}
+	function closeInstallModal() {
+		if (installModal) installModal.classList.add('hidden');
 	}
 
-	if (!isStandalone && installBtn) {
-		// Chrome / Android / Edge: capture beforeinstallprompt for 1-tap native install
+	function openInstallModal() {
+		if (!installModal || !installStepEl) return;
+		if (isIOS) {
+			installStepEl.textContent = 'اضغط زر المشاركة ⬆️ ثم اختر إضافة إلى الشاشة الرئيسية';
+		} else {
+			installStepEl.textContent = 'اضغط قائمة المتصفح أو أيقونة التنزيل ↓ ثم اختر تثبيت التطبيق';
+		}
+		installModal.classList.remove('hidden');
+	}
+
+	if (installOkBtn) {
+		installOkBtn.addEventListener('click', function (ev) {
+			ev.stopPropagation();
+			closeInstallModal();
+		});
+	}
+
+	if (installModal) {
+		installModal.addEventListener('click', function (ev) {
+			if (ev.target === installModal) {
+				closeInstallModal();
+			}
+		});
+	}
+
+	if (isStandalone) {
+		hideInstallButton();
+	} else if (installBtn) {
+		// Button stays visible by default for all browser visitors (Chrome, Samsung Internet, Safari, etc.)
 		window.addEventListener('beforeinstallprompt', function (e) {
 			e.preventDefault();
 			deferredInstallPrompt = e;
-			showInstallButton();
 		});
-
-		// On iOS Safari (no beforeinstallprompt): show the clean install button only (no instructional text)
-		if (isIOS && typeof navigator.share === 'function') {
-			showInstallButton();
-		}
 
 		installBtn.addEventListener('click', function (ev) {
 			ev.stopPropagation();
@@ -690,16 +812,14 @@ html.ghawth-portrait-blocked #portrait-overlay {
 						hideInstallButton();
 					}
 				}).catch(function () {});
-			} else if (isIOS && typeof navigator.share === 'function') {
-				navigator.share({
-					title: 'غوث للإنقاذ',
-					url: window.location.href
-				}).catch(function () {});
+			} else {
+				openInstallModal();
 			}
 		});
 
 		window.addEventListener('appinstalled', function () {
 			deferredInstallPrompt = null;
+			closeInstallModal();
 			hideInstallButton();
 		});
 	}

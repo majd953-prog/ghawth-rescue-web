@@ -1,5 +1,5 @@
-// Ghawth Rescue Auto-Updating Network-First PWA Service Worker (v20270101123000)
-const CACHE_NAME = 'ghawth-rescue-v20270101123000';
+// Ghawth Rescue Auto-Updating Network-First PWA Service Worker (v20270101124500)
+const CACHE_NAME = 'ghawth-rescue-v20270101124500';
 const OFFLINE_URL = 'index.offline.html';
 const PRECACHE = [
 	'index.html',
