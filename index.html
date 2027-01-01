@@ -102,11 +102,36 @@ body {
 }
 
 #status-progress {
-	bottom: 10%;
+	bottom: 12%;
 	width: 50%;
 	max-width: 360px;
 	margin: 0 auto;
 	accent-color: var(--ghawth-accent-bright);
+}
+
+#status-counter-note {
+	position: absolute;
+	bottom: max(18px, env(safe-area-inset-bottom));
+	left: 50%;
+	transform: translateX(-50%);
+	z-index: 2;
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	padding: 6px 16px;
+	border-radius: 999px;
+	background: rgba(11, 24, 30, 0.82);
+	border: 1px solid rgba(46, 204, 113, 0.35);
+	color: var(--ghawth-muted);
+	font-size: 13px;
+	font-weight: 700;
+	direction: rtl;
+	white-space: nowrap;
+	pointer-events: none;
+}
+
+html.ghawth-rotated-to-landscape #status-counter-note {
+	display: none !important;
 }
 
 #status-notice {
@@ -122,46 +147,6 @@ body {
 	z-index: 1;
 }
 
-/* Top Floating Web HUD (Play Counter + PWA Install Bar) */
-#ghawth-web-hud {
-	position: fixed;
-	top: max(8px, env(safe-area-inset-top));
-	left: max(10px, env(safe-area-inset-left));
-	right: max(10px, env(safe-area-inset-right));
-	z-index: 9500;
-	display: flex;
-	flex-wrap: wrap;
-	justify-content: center;
-	align-items: center;
-	gap: 8px;
-	pointer-events: none;
-	direction: rtl;
-}
-
-.ghawth-pill {
-	pointer-events: auto;
-	display: inline-flex;
-	align-items: center;
-	gap: 8px;
-	padding: 6px 12px;
-	border-radius: 999px;
-	background: var(--ghawth-panel);
-	border: 1px solid var(--ghawth-border);
-	box-shadow: 0 4px 18px rgba(0, 0, 0, 0.38), 0 0 12px rgba(46, 204, 113, 0.14);
-	backdrop-filter: blur(8px);
-	-webkit-backdrop-filter: blur(8px);
-	color: var(--ghawth-text);
-	font-size: 12px;
-	line-height: 1.35;
-	max-width: calc(100vw - 24px);
-	box-sizing: border-box;
-	transition: opacity 0.25s ease, transform 0.25s ease;
-}
-
-.ghawth-pill.hidden {
-	display: none !important;
-}
-
 .ghawth-counter-dot {
 	width: 7px;
 	height: 7px;
@@ -171,73 +156,11 @@ body {
 	flex-shrink: 0;
 }
 
-#play-counter-text {
-	white-space: nowrap;
-	font-weight: 600;
-	color: var(--ghawth-text);
+.hidden {
+	display: none !important;
 }
 
-.ghawth-mini-logo {
-	width: 20px;
-	height: 20px;
-	border-radius: 5px;
-	background: #ffffff;
-	padding: 1px;
-	object-fit: contain;
-	flex-shrink: 0;
-}
-
-.ghawth-install-btn {
-	appearance: none;
-	border: none;
-	border-radius: 999px;
-	background: linear-gradient(135deg, var(--ghawth-accent), #117a40);
-	color: #ffffff;
-	font-family: inherit;
-	font-size: 12px;
-	font-weight: 700;
-	padding: 5px 12px;
-	cursor: pointer;
-	white-space: nowrap;
-	box-shadow: 0 2px 10px rgba(24, 165, 88, 0.35);
-	transition: transform 0.15s ease, filter 0.15s ease;
-}
-
-.ghawth-install-btn:active {
-	transform: scale(0.96);
-	filter: brightness(1.08);
-}
-
-.ghawth-ios-tip-text {
-	font-size: 12px;
-	color: var(--ghawth-text);
-	line-height: 1.4;
-}
-
-.ghawth-close-btn {
-	appearance: none;
-	border: none;
-	background: rgba(255, 255, 255, 0.1);
-	color: var(--ghawth-muted);
-	width: 20px;
-	height: 20px;
-	border-radius: 50%;
-	font-size: 13px;
-	line-height: 1;
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	cursor: pointer;
-	flex-shrink: 0;
-	padding: 0;
-}
-
-.ghawth-close-btn:hover {
-	background: rgba(255, 255, 255, 0.2);
-	color: #ffffff;
-}
-
-/* Portrait Warning Overlay */
+/* Portrait Welcome & Rotation Overlay */
 #portrait-overlay {
 	display: none;
 	position: fixed;
@@ -263,14 +186,6 @@ html.ghawth-portrait-blocked #portrait-overlay {
 	#portrait-overlay {
 		display: flex;
 	}
-	#ghawth-web-hud {
-		top: auto;
-		bottom: max(14px, env(safe-area-inset-bottom));
-		z-index: 10005;
-	}
-	#ghawth-play-counter {
-		display: none !important;
-	}
 }
 
 @media (orientation: landscape) {
@@ -283,14 +198,15 @@ html.ghawth-portrait-blocked #portrait-overlay {
 	display: flex;
 	flex-direction: column;
 	align-items: center;
-	gap: 16px;
-	max-width: 340px;
+	gap: 15px;
+	max-width: 350px;
 	width: 100%;
-	padding: 26px 22px;
+	padding: 26px 22px 22px;
 	border-radius: 22px;
-	background: rgba(13, 27, 34, 0.85);
-	border: 1px solid rgba(46, 204, 113, 0.4);
-	box-shadow: 0 18px 48px rgba(0, 0, 0, 0.5), 0 0 28px rgba(24, 165, 88, 0.16);
+	background: rgba(13, 27, 34, 0.88);
+	border: 1px solid rgba(46, 204, 113, 0.42);
+	box-shadow: 0 18px 48px rgba(0, 0, 0, 0.52), 0 0 30px rgba(24, 165, 88, 0.16);
+	box-sizing: border-box;
 }
 
 .portrait-logo {
@@ -304,8 +220,8 @@ html.ghawth-portrait-blocked #portrait-overlay {
 }
 
 .rotate-icon-wrap {
-	width: 84px;
-	height: 84px;
+	width: 78px;
+	height: 78px;
 	display: flex;
 	align-items: center;
 	justify-content: center;
@@ -313,8 +229,8 @@ html.ghawth-portrait-blocked #portrait-overlay {
 }
 
 .rotate-phone-svg {
-	width: 68px;
-	height: 68px;
+	width: 64px;
+	height: 64px;
 	color: var(--ghawth-accent-bright);
 	filter: drop-shadow(0 0 10px rgba(46, 204, 113, 0.55));
 	animation: ghawthRotatePhone 2.2s ease-in-out infinite;
@@ -338,7 +254,7 @@ html.ghawth-portrait-blocked #portrait-overlay {
 	font-size: 19px;
 	font-weight: 800;
 	color: #ffffff;
-	line-height: 1.5;
+	line-height: 1.45;
 }
 
 .portrait-subtitle {
@@ -348,31 +264,96 @@ html.ghawth-portrait-blocked #portrait-overlay {
 	line-height: 1.5;
 }
 
+.portrait-actions {
+	width: 100%;
+	display: flex;
+	flex-direction: column;
+	align-items: stretch;
+	gap: 12px;
+	margin-top: 4px;
+}
+
 #portrait-lock-btn {
 	display: none;
-	margin-top: 4px;
-	padding: 10px 18px;
-	border-radius: 12px;
-	border: 1px solid rgba(46, 204, 113, 0.55);
+	width: 100%;
+	min-height: 48px;
+	padding: 12px 18px;
+	border-radius: 14px;
+	border: 1px solid rgba(46, 204, 113, 0.6);
 	background: linear-gradient(135deg, var(--ghawth-accent), #117a40);
 	color: #ffffff;
 	font-family: inherit;
-	font-size: 14px;
-	font-weight: 700;
+	font-size: 15px;
+	font-weight: 800;
 	cursor: pointer;
-	box-shadow: 0 4px 16px rgba(24, 165, 88, 0.35);
+	justify-content: center;
+	align-items: center;
+	gap: 8px;
+	box-sizing: border-box;
+	box-shadow: 0 6px 18px rgba(24, 165, 88, 0.35);
+	transition: transform 0.15s ease, filter 0.15s ease;
 }
 
 #portrait-lock-btn.visible {
 	display: inline-flex;
+}
+
+#portrait-lock-btn:active {
+	transform: scale(0.98);
+	filter: brightness(1.06);
+}
+
+#pwa-install-btn {
+	appearance: none;
+	width: 100%;
+	min-height: 58px;
+	padding: 12px 18px;
+	border-radius: 16px;
+	border: 1.5px solid rgba(46, 204, 113, 0.8);
+	background: linear-gradient(135deg, rgba(24, 165, 88, 0.3), rgba(14, 78, 45, 0.55));
+	color: #ffffff;
+	font-family: inherit;
+	font-size: 16px;
+	font-weight: 800;
+	cursor: pointer;
+	display: inline-flex;
 	align-items: center;
-	gap: 8px;
+	justify-content: center;
+	gap: 12px;
+	box-sizing: border-box;
+	box-shadow: 0 8px 24px rgba(24, 165, 88, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+	transition: transform 0.15s ease, filter 0.15s ease, box-shadow 0.15s ease;
+}
+
+#pwa-install-btn:active {
+	transform: scale(0.97);
+	filter: brightness(1.08);
+}
+
+.pwa-install-icon {
+	width: 34px;
+	height: 34px;
+	border-radius: 9px;
+	background: #ffffff;
+	padding: 3px;
+	object-fit: contain;
+	flex-shrink: 0;
+	box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
 }
 
 .portrait-counter-note {
-	font-size: 12px;
-	color: var(--ghawth-muted);
-	opacity: 0.9;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	margin-top: 2px;
+	padding: 6px 16px;
+	border-radius: 999px;
+	background: rgba(255, 255, 255, 0.05);
+	border: 1px solid rgba(46, 204, 113, 0.28);
+	font-size: 13px;
+	font-weight: 700;
+	color: var(--ghawth-text);
 }
 		</style>
 	</head>
@@ -385,30 +366,18 @@ html.ghawth-portrait-blocked #portrait-overlay {
 			يتطلب تشغيل اللعبة تفعيل JavaScript في المتصفح.
 		</noscript>
 
-		<!-- Godot Loading Overlay -->
+		<!-- Godot Loading Overlay (automatically removed when game starts) -->
 		<div id="status">
 			<img id="status-splash" class="show-image--true fullsize--false use-filter--true" src="index.png" alt="شعار غوث للإنقاذ">
 			<progress id="status-progress"></progress>
+			<div id="status-counter-note" aria-live="polite">
+				<span class="ghawth-counter-dot" aria-hidden="true"></span>
+				<span id="status-counter-text">مرات اللعب: 1001</span>
+			</div>
 			<div id="status-notice"></div>
 		</div>
 
-		<!-- Smart Web HUD: Play Counter + PWA Install Banner -->
-		<div id="ghawth-web-hud" aria-live="polite">
-			<div id="ghawth-play-counter" class="ghawth-pill" title="عداد مرات التشغيل">
-				<span class="ghawth-counter-dot" aria-hidden="true"></span>
-				<span id="play-counter-text">مرات اللعب: 1</span>
-				<button type="button" id="play-counter-close" class="ghawth-close-btn" aria-label="إخفاء العداد">&times;</button>
-			</div>
-
-			<div id="pwa-install-banner" class="ghawth-pill hidden" role="region" aria-label="تثبيت التطبيق">
-				<img src="index.180x180.png" alt="غوث للإنقاذ" class="ghawth-mini-logo">
-				<button type="button" id="pwa-install-btn" class="ghawth-install-btn hidden">تثبيت اللعبة كتطبيق</button>
-				<span id="pwa-ios-tip" class="ghawth-ios-tip-text hidden">لتثبيت اللعبة كتطبيق: اضغط زر المشاركة ⬆️ ثم اختر (إضافة إلى الشاشة الرئيسية)</span>
-				<button type="button" id="pwa-install-close" class="ghawth-close-btn" aria-label="إغلاق">&times;</button>
-			</div>
-		</div>
-
-		<!-- Portrait Mode Warning Overlay (Mobile / Safari iOS) -->
+		<!-- Portrait First Screen Card (Mobile / Safari iOS / Android Chrome) -->
 		<div id="portrait-overlay" role="dialog" aria-modal="true" aria-labelledby="portrait-title-text">
 			<div class="portrait-card">
 				<img src="index.180x180.png" alt="شعار فريق غوث للإنقاذ" class="portrait-logo">
@@ -423,8 +392,17 @@ html.ghawth-portrait-blocked #portrait-overlay {
 				</div>
 				<h2 id="portrait-title-text" class="portrait-title">الرجاء تدوير الجوال للوضع الأفقي للبدء</h2>
 				<p class="portrait-subtitle">تعمل لعبة غوث للإنقاذ بالوضع الأفقي لتوفير رؤية أوسع وتحكم مريح في مهام الإنقاذ.</p>
-				<button type="button" id="portrait-lock-btn">فتح بالوضع الأفقي وملء الشاشة</button>
-				<div id="portrait-counter-note" class="portrait-counter-note"></div>
+				<div class="portrait-actions">
+					<button type="button" id="portrait-lock-btn">فتح بالوضع الأفقي وملء الشاشة</button>
+					<button type="button" id="pwa-install-btn" class="hidden">
+						<img src="index.180x180.png" alt="" class="pwa-install-icon" aria-hidden="true">
+						<span>تثبيت اللعبة كتطبيق</span>
+					</button>
+				</div>
+				<div id="portrait-counter-note" class="portrait-counter-note" aria-live="polite">
+					<span class="ghawth-counter-dot" aria-hidden="true"></span>
+					<span id="portrait-counter-text">مرات اللعب: 1001</span>
+				</div>
 			</div>
 		</div>
 
@@ -457,8 +435,10 @@ html.ghawth-portrait-blocked #portrait-overlay {
 	}
 
 	/* ==========================================================
-	   1. Web Play Counter (localStorage + Optional Free Global API)
+	   1. Play Counter (BASE_OFFSET = 1000, localStorage + Global API)
+	      Displayed only on the initial screen, auto-hidden in landscape / gameplay.
 	   ========================================================== */
+	var BASE_OFFSET = 1000;
 	var COUNTER_CONFIG = {
 		localKey: 'ghawth_rescue_local_plays',
 		globalCacheKey: 'ghawth_rescue_global_plays_cache',
@@ -468,10 +448,8 @@ html.ghawth-portrait-blocked #portrait-overlay {
 		timeoutMs: 4000
 	};
 
-	var counterBadge = document.getElementById('ghawth-play-counter');
-	var counterTextEl = document.getElementById('play-counter-text');
-	var counterCloseBtn = document.getElementById('play-counter-close');
-	var portraitCounterNote = document.getElementById('portrait-counter-note');
+	var portraitCounterTextEl = document.getElementById('portrait-counter-text');
+	var statusCounterTextEl = document.getElementById('status-counter-text');
 
 	var localPlays = 1;
 	var globalPlays = null;
@@ -498,33 +476,18 @@ html.ghawth-portrait-blocked #portrait-overlay {
 		localPlays = 1;
 	}
 
-	function formatCount(n) {
-		try {
-			return Number(n).toLocaleString('en-US');
-		} catch (e) {
-			return String(n);
-		}
+	function getDisplayCount() {
+		var actual = (typeof globalPlays === 'number' && globalPlays > 0) ? globalPlays : localPlays;
+		return BASE_OFFSET + actual;
 	}
 
 	function renderPlayCounter() {
-		var text;
-		if (typeof globalPlays === 'number' && globalPlays > 0) {
-			text = 'إجمالي التشغيل: ' + formatCount(globalPlays) + ' • لعبك: ' + formatCount(localPlays);
-		} else {
-			text = 'عدد مرات اللعب: ' + formatCount(localPlays);
-		}
-		if (counterTextEl) counterTextEl.textContent = text;
-		if (portraitCounterNote) portraitCounterNote.textContent = text;
+		var text = 'مرات اللعب: ' + String(getDisplayCount());
+		if (portraitCounterTextEl) portraitCounterTextEl.textContent = text;
+		if (statusCounterTextEl) statusCounterTextEl.textContent = text;
 	}
 
 	renderPlayCounter();
-
-	if (counterCloseBtn && counterBadge) {
-		counterCloseBtn.addEventListener('click', function (ev) {
-			ev.stopPropagation();
-			counterBadge.classList.add('hidden');
-		});
-	}
 
 	// Non-blocking global visit count fetch (never disrupts offline play)
 	function syncGlobalCounter() {
@@ -555,7 +518,7 @@ html.ghawth-portrait-blocked #portrait-overlay {
 				}
 			})
 			.catch(function () {
-				// Offline or API unreachable: silently keep localStorage counter
+				// Offline or API unreachable: silently keep localStorage counter + BASE_OFFSET
 			})
 			.finally(function () {
 				if (timer) clearTimeout(timer);
@@ -566,18 +529,20 @@ html.ghawth-portrait-blocked #portrait-overlay {
 
 	// Expose helper for optional Godot JavaScriptBridge integration
 	window.ghawthPlayCounter = {
-		getLocalCount: function () { return localPlays; },
-		getGlobalCount: function () { return globalPlays; },
+		baseOffset: BASE_OFFSET,
+		getDisplayCount: getDisplayCount,
+		getLocalCount: function () { return BASE_OFFSET + localPlays; },
+		getGlobalCount: function () { return typeof globalPlays === 'number' ? (BASE_OFFSET + globalPlays) : null; },
 		incrementLocal: function () {
 			localPlays += 1;
 			try { localStorage.setItem(COUNTER_CONFIG.localKey, String(localPlays)); } catch (e) {}
 			renderPlayCounter();
-			return localPlays;
+			return getDisplayCount();
 		}
 	};
 
 	/* ==========================================================
-	   2. Landscape Orientation Lock (Android Chrome) + Portrait Overlay (iOS/Mobile)
+	   2. Landscape Orientation Lock (Android Chrome) + Portrait First Screen
 	   ========================================================== */
 	var ua = navigator.userAgent || '';
 	var isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -586,6 +551,7 @@ html.ghawth-portrait-blocked #portrait-overlay {
 	var isMobile = isIOS || isAndroid || (isTouchDevice && Math.min(window.innerWidth, window.innerHeight) <= 900);
 
 	var portraitLockBtn = document.getElementById('portrait-lock-btn');
+	var wasPortraitBlocked = false;
 
 	function lockLandscapeOnly() {
 		if (screen.orientation && typeof screen.orientation.lock === 'function') {
@@ -612,6 +578,13 @@ html.ghawth-portrait-blocked #portrait-overlay {
 		var isPortrait = window.innerHeight > window.innerWidth;
 		var shouldBlock = isPortrait && (isMobile || window.innerWidth <= 900);
 		document.documentElement.classList.toggle('ghawth-portrait-blocked', shouldBlock);
+
+		if (shouldBlock) {
+			wasPortraitBlocked = true;
+		} else if (wasPortraitBlocked) {
+			// User rotated from portrait into landscape: hide initial screen counter immediately
+			document.documentElement.classList.add('ghawth-rotated-to-landscape');
+		}
 
 		if (portraitLockBtn) {
 			var canLock = isAndroid && !isIOS && screen.orientation && typeof screen.orientation.lock === 'function';
@@ -654,12 +627,12 @@ html.ghawth-portrait-blocked #portrait-overlay {
 		});
 	}
 
-	// On Android Chrome: automatically attempt fullscreen + landscape lock on first canvas touch
+	// On Android Chrome: automatically attempt fullscreen + landscape lock on first game touch
 	if (isAndroid && !isIOS) {
 		var orientationLockTriggered = false;
 		var onFirstGameTouch = function (ev) {
 			if (orientationLockTriggered) return;
-			if (ev.target && ev.target.closest && (ev.target.closest('#pwa-install-banner') || ev.target.closest('#ghawth-play-counter'))) {
+			if (ev.target && ev.target.closest && ev.target.closest('#pwa-install-btn')) {
 				return;
 			}
 			orientationLockTriggered = true;
@@ -672,7 +645,7 @@ html.ghawth-portrait-blocked #portrait-overlay {
 	}
 
 	/* ==========================================================
-	   3. Smart PWA Install Prompt (Chrome Android & Safari iOS)
+	   3. Centered Prominent PWA Install Button (No Bottom Bar, No X, No Text Instructions)
 	   ========================================================== */
 	var isStandalone =
 		window.matchMedia('(display-mode: standalone)').matches ||
@@ -680,67 +653,55 @@ html.ghawth-portrait-blocked #portrait-overlay {
 		window.navigator.standalone === true ||
 		document.referrer.indexOf('android-app://') !== -1;
 
-	var installBanner = document.getElementById('pwa-install-banner');
 	var installBtn = document.getElementById('pwa-install-btn');
-	var iosTip = document.getElementById('pwa-ios-tip');
-	var installCloseBtn = document.getElementById('pwa-install-close');
 	var deferredInstallPrompt = null;
 
-	function hideInstallBanner(remember) {
-		if (installBanner) installBanner.classList.add('hidden');
-		if (remember) {
-			try { sessionStorage.setItem('ghawth_install_dismissed', '1'); } catch (e) {}
+	function hideInstallButton() {
+		if (installBtn) installBtn.classList.add('hidden');
+	}
+
+	function showInstallButton() {
+		if (!isStandalone && installBtn) {
+			installBtn.classList.remove('hidden');
 		}
 	}
 
-	if (installCloseBtn) {
-		installCloseBtn.addEventListener('click', function (ev) {
-			ev.stopPropagation();
-			hideInstallBanner(true);
-		});
-	}
-
-	var installDismissed = false;
-	try {
-		installDismissed = sessionStorage.getItem('ghawth_install_dismissed') === '1';
-	} catch (e) {}
-
-	if (!isStandalone && !installDismissed && installBanner) {
-		// Chrome / Android / Edge: capture beforeinstallprompt
+	if (!isStandalone && installBtn) {
+		// Chrome / Android / Edge: capture beforeinstallprompt for 1-tap native install
 		window.addEventListener('beforeinstallprompt', function (e) {
 			e.preventDefault();
 			deferredInstallPrompt = e;
-			if (iosTip) iosTip.classList.add('hidden');
-			if (installBtn) installBtn.classList.remove('hidden');
-			installBanner.classList.remove('hidden');
+			showInstallButton();
 		});
 
-		if (installBtn) {
-			installBtn.addEventListener('click', function (ev) {
-				ev.stopPropagation();
-				if (!deferredInstallPrompt) return;
+		// On iOS Safari (no beforeinstallprompt): show the clean install button only (no instructional text)
+		if (isIOS && typeof navigator.share === 'function') {
+			showInstallButton();
+		}
+
+		installBtn.addEventListener('click', function (ev) {
+			ev.stopPropagation();
+			if (deferredInstallPrompt) {
 				var promptEvent = deferredInstallPrompt;
 				deferredInstallPrompt = null;
 				promptEvent.prompt();
 				promptEvent.userChoice.then(function (choiceResult) {
 					if (choiceResult && choiceResult.outcome === 'accepted') {
-						hideInstallBanner(true);
+						hideInstallButton();
 					}
 				}).catch(function () {});
-			});
-		}
+			} else if (isIOS && typeof navigator.share === 'function') {
+				navigator.share({
+					title: 'غوث للإنقاذ',
+					url: window.location.href
+				}).catch(function () {});
+			}
+		});
 
 		window.addEventListener('appinstalled', function () {
 			deferredInstallPrompt = null;
-			hideInstallBanner(true);
+			hideInstallButton();
 		});
-
-		// Safari on iOS (iPhone / iPad): show dismissible Add to Home Screen instructions
-		if (isIOS) {
-			if (installBtn) installBtn.classList.add('hidden');
-			if (iosTip) iosTip.classList.remove('hidden');
-			installBanner.classList.remove('hidden');
-		}
 	}
 }());
 		</script>
