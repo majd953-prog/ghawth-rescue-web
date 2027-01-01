@@ -16,6 +16,23 @@
 		<meta name="mobile-web-app-capable" content="yes">
 		<meta name="theme-color" content="#0d171c">
 
+		<!-- Early Native PWA Install Capture & Service Worker Registration -->
+		<script>
+window.__deferredInstallPrompt = null;
+window.addEventListener('beforeinstallprompt', function (e) {
+	e.preventDefault();
+	window.__deferredInstallPrompt = e;
+	window.dispatchEvent(new CustomEvent('ghawth:installpromptready'));
+});
+window.addEventListener('appinstalled', function () {
+	window.__deferredInstallPrompt = null;
+	window.dispatchEvent(new CustomEvent('ghawth:appinstalled'));
+});
+if ('serviceWorker' in navigator) {
+	navigator.serviceWorker.register('index.service.worker.js', { scope: './' }).catch(function () {});
+}
+		</script>
+
 		<style>
 :root {
 	--ghawth-bg: #0d171c;
@@ -355,91 +372,6 @@ html.ghawth-portrait-blocked #portrait-overlay {
 	font-weight: 700;
 	color: var(--ghawth-text);
 }
-
-/* On-Click Install Guide Modal (shown ONLY when tapping install button if beforeinstallprompt is unavailable) */
-#install-guide-modal {
-	position: fixed;
-	inset: 0;
-	z-index: 10020;
-	background: rgba(5, 11, 15, 0.78);
-	backdrop-filter: blur(8px);
-	-webkit-backdrop-filter: blur(8px);
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	padding: 20px;
-	box-sizing: border-box;
-	direction: rtl;
-}
-
-@media (orientation: landscape) {
-	#install-guide-modal {
-		display: none !important;
-	}
-}
-
-.install-guide-card {
-	width: 100%;
-	max-width: 310px;
-	padding: 22px 20px 18px;
-	border-radius: 20px;
-	background: rgba(13, 27, 34, 0.96);
-	border: 1px solid rgba(46, 204, 113, 0.55);
-	box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), 0 0 24px rgba(24, 165, 88, 0.22);
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	text-align: center;
-	gap: 14px;
-	box-sizing: border-box;
-}
-
-.install-guide-logo {
-	width: 48px;
-	height: 48px;
-	border-radius: 12px;
-	background: #ffffff;
-	padding: 4px;
-	object-fit: contain;
-	box-shadow: 0 0 18px rgba(46, 204, 113, 0.4);
-}
-
-.install-guide-title {
-	margin: 0;
-	font-size: 16px;
-	font-weight: 800;
-	color: #ffffff;
-}
-
-.install-guide-step {
-	margin: 0;
-	font-size: 14px;
-	font-weight: 600;
-	line-height: 1.65;
-	color: var(--ghawth-text);
-}
-
-#install-guide-ok-btn {
-	appearance: none;
-	width: 100%;
-	min-height: 44px;
-	margin-top: 2px;
-	padding: 10px 18px;
-	border: none;
-	border-radius: 12px;
-	background: linear-gradient(135deg, var(--ghawth-accent), #117a40);
-	color: #ffffff;
-	font-family: inherit;
-	font-size: 15px;
-	font-weight: 800;
-	cursor: pointer;
-	box-shadow: 0 4px 16px rgba(24, 165, 88, 0.35);
-}
-
-#install-guide-ok-btn:active {
-	transform: scale(0.98);
-	filter: brightness(1.06);
-}
 		</style>
 	</head>
 	<body>
@@ -462,7 +394,7 @@ html.ghawth-portrait-blocked #portrait-overlay {
 			<div id="status-notice"></div>
 		</div>
 
-		<!-- Portrait First Screen Card (Mobile / Safari iOS / Android Chrome) -->
+		<!-- Portrait First Screen Card -->
 		<div id="portrait-overlay" role="dialog" aria-modal="true" aria-labelledby="portrait-title-text">
 			<div class="portrait-card">
 				<img src="index.180x180.png" alt="شعار فريق غوث للإنقاذ" class="portrait-logo">
@@ -479,7 +411,7 @@ html.ghawth-portrait-blocked #portrait-overlay {
 				<p class="portrait-subtitle">تعمل لعبة غوث للإنقاذ بالوضع الأفقي لتوفير رؤية أوسع وتحكم مريح في مهام الإنقاذ.</p>
 				<div class="portrait-actions">
 					<button type="button" id="portrait-lock-btn">فتح بالوضع الأفقي وملء الشاشة</button>
-					<button type="button" id="pwa-install-btn">
+					<button type="button" id="pwa-install-btn" class="hidden">
 						<img src="index.180x180.png" alt="" class="pwa-install-icon" aria-hidden="true">
 						<span>تثبيت اللعبة كتطبيق</span>
 					</button>
@@ -488,16 +420,6 @@ html.ghawth-portrait-blocked #portrait-overlay {
 					<span class="ghawth-counter-dot" aria-hidden="true"></span>
 					<span id="portrait-counter-text">مرات اللعب: 1001</span>
 				</div>
-			</div>
-		</div>
-
-		<!-- Fallback Install Popup (hidden by default; shown ONLY when clicking install without beforeinstallprompt) -->
-		<div id="install-guide-modal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="install-guide-title">
-			<div class="install-guide-card">
-				<img src="index.180x180.png" alt="غوث للإنقاذ" class="install-guide-logo">
-				<h3 id="install-guide-title" class="install-guide-title">تثبيت اللعبة كتطبيق</h3>
-				<p id="install-guide-step" class="install-guide-step"></p>
-				<button type="button" id="install-guide-ok-btn">حسناً</button>
 			</div>
 		</div>
 
@@ -516,17 +438,14 @@ html.ghawth-portrait-blocked #portrait-overlay {
 				location.reload();
 			}
 		});
-		window.addEventListener('load', function () {
-			navigator.serviceWorker.register('index.service.worker.js').catch(function () {});
-			navigator.serviceWorker.getRegistrations().then(function (regs) {
-				regs.forEach(function (r) {
-					r.update();
-					if (r.waiting) {
-						r.waiting.postMessage('update');
-					}
-				});
-			}).catch(function () {});
-		});
+		navigator.serviceWorker.getRegistrations().then(function (regs) {
+			regs.forEach(function (r) {
+				r.update();
+				if (r.waiting) {
+					r.waiting.postMessage('update');
+				}
+			});
+		}).catch(function () {});
 	}
 
 	/* ==========================================================
@@ -676,13 +595,9 @@ html.ghawth-portrait-blocked #portrait-overlay {
 
 		if (shouldBlock) {
 			wasPortraitBlocked = true;
-		} else {
-			if (wasPortraitBlocked) {
-				// User rotated from portrait into landscape: hide initial screen counter immediately
-				document.documentElement.classList.add('ghawth-rotated-to-landscape');
-			}
-			var modal = document.getElementById('install-guide-modal');
-			if (modal) modal.classList.add('hidden');
+		} else if (wasPortraitBlocked) {
+			// User rotated from portrait into landscape: hide initial screen counter immediately
+			document.documentElement.classList.add('ghawth-rotated-to-landscape');
 		}
 
 		if (portraitLockBtn) {
@@ -731,7 +646,7 @@ html.ghawth-portrait-blocked #portrait-overlay {
 		var orientationLockTriggered = false;
 		var onFirstGameTouch = function (ev) {
 			if (orientationLockTriggered) return;
-			if (ev.target && ev.target.closest && (ev.target.closest('#pwa-install-btn') || ev.target.closest('#install-guide-modal'))) {
+			if (ev.target && ev.target.closest && ev.target.closest('#pwa-install-btn')) {
 				return;
 			}
 			orientationLockTriggered = true;
@@ -744,8 +659,8 @@ html.ghawth-portrait-blocked #portrait-overlay {
 	}
 
 	/* ==========================================================
-	   3. Always-Visible PWA Install Button + Smart On-Click Popup Fallback
-	      Hidden ONLY in standalone mode or upon switching to landscape / gameplay.
+	   3. Native-Only PWA Install Button (beforeinstallprompt)
+	      Shown ONLY when native install prompt is ready; no instructional popups.
 	   ========================================================== */
 	var isStandalone =
 		window.matchMedia('(display-mode: standalone)').matches ||
@@ -754,73 +669,35 @@ html.ghawth-portrait-blocked #portrait-overlay {
 		document.referrer.indexOf('android-app://') !== -1;
 
 	var installBtn = document.getElementById('pwa-install-btn');
-	var installModal = document.getElementById('install-guide-modal');
-	var installStepEl = document.getElementById('install-guide-step');
-	var installOkBtn = document.getElementById('install-guide-ok-btn');
-	var deferredInstallPrompt = null;
 
-	function hideInstallButton() {
-		if (installBtn) installBtn.classList.add('hidden');
-	}
-
-	function closeInstallModal() {
-		if (installModal) installModal.classList.add('hidden');
-	}
-
-	function openInstallModal() {
-		if (!installModal || !installStepEl) return;
-		if (isIOS) {
-			installStepEl.textContent = 'اضغط زر المشاركة ⬆️ ثم اختر إضافة إلى الشاشة الرئيسية';
+	function syncInstallButton() {
+		if (!installBtn) return;
+		if (!isStandalone && window.__deferredInstallPrompt) {
+			installBtn.classList.remove('hidden');
 		} else {
-			installStepEl.textContent = 'اضغط قائمة المتصفح أو أيقونة التنزيل ↓ ثم اختر تثبيت التطبيق';
+			installBtn.classList.add('hidden');
 		}
-		installModal.classList.remove('hidden');
 	}
 
-	if (installOkBtn) {
-		installOkBtn.addEventListener('click', function (ev) {
-			ev.stopPropagation();
-			closeInstallModal();
-		});
-	}
+	syncInstallButton();
+	window.addEventListener('ghawth:installpromptready', syncInstallButton);
+	window.addEventListener('ghawth:appinstalled', syncInstallButton);
 
-	if (installModal) {
-		installModal.addEventListener('click', function (ev) {
-			if (ev.target === installModal) {
-				closeInstallModal();
-			}
-		});
-	}
-
-	if (isStandalone) {
-		hideInstallButton();
-	} else if (installBtn) {
-		// Button stays visible by default for all browser visitors (Chrome, Samsung Internet, Safari, etc.)
-		window.addEventListener('beforeinstallprompt', function (e) {
-			e.preventDefault();
-			deferredInstallPrompt = e;
-		});
-
+	if (installBtn) {
 		installBtn.addEventListener('click', function (ev) {
 			ev.stopPropagation();
-			if (deferredInstallPrompt) {
-				var promptEvent = deferredInstallPrompt;
-				deferredInstallPrompt = null;
-				promptEvent.prompt();
-				promptEvent.userChoice.then(function (choiceResult) {
-					if (choiceResult && choiceResult.outcome === 'accepted') {
-						hideInstallButton();
-					}
-				}).catch(function () {});
-			} else {
-				openInstallModal();
+			var promptEvent = window.__deferredInstallPrompt;
+			if (!promptEvent) {
+				syncInstallButton();
+				return;
 			}
-		});
-
-		window.addEventListener('appinstalled', function () {
-			deferredInstallPrompt = null;
-			closeInstallModal();
-			hideInstallButton();
+			window.__deferredInstallPrompt = null;
+			promptEvent.prompt();
+			promptEvent.userChoice.then(function () {
+				syncInstallButton();
+			}).catch(function () {
+				syncInstallButton();
+			});
 		});
 	}
 }());
@@ -831,6 +708,58 @@ html.ghawth-portrait-blocked #portrait-overlay {
 const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":2621172,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
+
+/* One-time pre-boot cleanup of legacy Godot /userfs save data in IndexedDB so game starts cleanly at Stage 1 */
+function resetOldGodotSaveOnce() {
+	var RESET_KEY = 'ghawth_stage1_reset_v1';
+	try {
+		if (localStorage.getItem(RESET_KEY) === '1') {
+			return Promise.resolve();
+		}
+	} catch (e) {
+		return Promise.resolve();
+	}
+
+	if (typeof indexedDB === 'undefined') {
+		try { localStorage.setItem(RESET_KEY, '1'); } catch (e) {}
+		return Promise.resolve();
+	}
+
+	function deleteDb(name) {
+		return new Promise(function (resolve) {
+			try {
+				var req = indexedDB.deleteDatabase(name);
+				req.onsuccess = function () { resolve(); };
+				req.onerror = function () { resolve(); };
+				req.onblocked = function () { resolve(); };
+			} catch (e) {
+				resolve();
+			}
+		});
+	}
+
+	var cleanup = (typeof indexedDB.databases === 'function'
+		? indexedDB.databases().then(function (dbs) {
+			var names = ['/userfs', 'userfs'];
+			(dbs || []).forEach(function (db) {
+				if (db && db.name && db.name.indexOf('userfs') !== -1 && names.indexOf(db.name) === -1) {
+					names.push(db.name);
+				}
+			});
+			return Promise.all(names.map(deleteDb));
+		}).catch(function () {
+			return deleteDb('/userfs');
+		})
+		: deleteDb('/userfs')
+	).then(function () {
+		try { localStorage.setItem(RESET_KEY, '1'); } catch (e) {}
+	});
+
+	return Promise.race([
+		cleanup,
+		new Promise(function (resolve) { setTimeout(resolve, 1500); })
+	]);
+}
 
 (function () {
 	const statusOverlay = document.getElementById('status');
@@ -916,16 +845,18 @@ const engine = new Engine(GODOT_CONFIG);
 		}
 	} else {
 		setStatusMode('progress');
-		engine.startGame({
-			'onProgress': function (current, total) {
-				if (current > 0 && total > 0) {
-					statusProgress.value = current;
-					statusProgress.max = total;
-				} else {
-					statusProgress.removeAttribute('value');
-					statusProgress.removeAttribute('max');
-				}
-			},
+		resetOldGodotSaveOnce().then(function () {
+			return engine.startGame({
+				'onProgress': function (current, total) {
+					if (current > 0 && total > 0) {
+						statusProgress.value = current;
+						statusProgress.max = total;
+					} else {
+						statusProgress.removeAttribute('value');
+						statusProgress.removeAttribute('max');
+					}
+				},
+			});
 		}).then(() => {
 			setStatusMode('hidden');
 		}, displayFailureNotice);

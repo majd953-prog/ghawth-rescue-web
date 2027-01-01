@@ -1,13 +1,15 @@
-// Ghawth Rescue Auto-Updating Network-First PWA Service Worker (v20270101124500)
-const CACHE_NAME = 'ghawth-rescue-v20270101124500';
+// Ghawth Rescue Auto-Updating Network-First PWA Service Worker (v20270101130500)
+const CACHE_NAME = 'ghawth-rescue-v20270101130500';
 const OFFLINE_URL = 'index.offline.html';
 const PRECACHE = [
+	'./',
 	'index.html',
 	'index.js',
 	'index.manifest.json',
 	'index.offline.html',
 	'index.icon.png',
 	'index.192x192.png',
+	'index.512x512.png',
 	'index.apple-touch-icon.png',
 ];
 
@@ -47,9 +49,8 @@ self.addEventListener('fetch', (event) => {
 
 	event.respondWith((async () => {
 		try {
-			const netReq = new Request(event.request, { cache: 'no-cache' });
-			const netResp = await fetch(netReq);
-			if (netResp && netResp.ok) {
+			const netResp = await fetch(event.request);
+			if (netResp && netResp.ok && netResp.type === 'basic') {
 				const cache = await caches.open(CACHE_NAME);
 				cache.put(event.request, netResp.clone()).catch(() => {});
 			}
@@ -58,6 +59,8 @@ self.addEventListener('fetch', (event) => {
 			const cached = await caches.match(event.request);
 			if (cached) return cached;
 			if (event.request.mode === 'navigate') {
+				const cachedHome = await caches.match('./') || await caches.match('index.html');
+				if (cachedHome) return cachedHome;
 				const offline = await caches.match(OFFLINE_URL);
 				if (offline) return offline;
 			}

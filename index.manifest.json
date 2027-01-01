@@ -1,12 +1,13 @@
 {
+  "id": "./",
   "name": "غوث للإنقاذ",
   "short_name": "غوث للإنقاذ",
   "description": "لعبة غوث للإنقاذ - مهام الإنقاذ الجبلي في عسير",
   "lang": "ar",
   "dir": "rtl",
-  "start_url": "./index.html",
+  "start_url": "./",
   "scope": "./",
-  "display": "fullscreen",
+  "display": "standalone",
   "display_override": ["fullscreen", "standalone"],
   "orientation": "landscape",
   "background_color": "#0d171c",
@@ -34,7 +35,13 @@
       "src": "index.512x512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "index.512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }
