@@ -1,7 +1,21 @@
-﻿// Ghawth Rescue Auto-Updating Network-First PWA Service Worker (v20270101032444)
-const CACHE_NAME = 'ghawth-rescue-v20270101032444';
+// Ghawth Rescue Auto-Updating Network-First PWA Service Worker (v20270101120600)
+const CACHE_NAME = 'ghawth-rescue-v20270101120600';
 const OFFLINE_URL = 'index.offline.html';
-const PRECACHE = ['index.html', 'index.js', 'index.offline.html', 'index.icon.png', 'index.apple-touch-icon.png'];
+const PRECACHE = [
+	'index.html',
+	'index.js',
+	'index.manifest.json',
+	'index.offline.html',
+	'index.icon.png',
+	'index.192x192.png',
+	'index.apple-touch-icon.png',
+];
+
+self.addEventListener('message', (event) => {
+	if (event.data === 'update') {
+		self.skipWaiting();
+	}
+});
 
 self.addEventListener('install', (event) => {
 	self.skipWaiting();
@@ -13,13 +27,15 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
 	event.waitUntil((async () => {
 		const keys = await caches.keys();
-		const hadOldGodotCache = keys.some((k) => k !== CACHE_NAME);
+		const hadOldCache = keys.some((k) => k !== CACHE_NAME);
 		await Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)));
 		await self.clients.claim();
-		if (hadOldGodotCache) {
+		if (hadOldCache) {
 			const clients = await self.clients.matchAll({ type: 'window' });
 			for (const client of clients) {
-				try { client.navigate(client.url); } catch (e) {}
+				try {
+					client.postMessage({ type: 'GHAWTH_SW_UPDATED', version: CACHE_NAME });
+				} catch (e) {}
 			}
 		}
 	})());
@@ -27,11 +43,13 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
 	if (event.request.method !== 'GET') return;
+	if (!event.request.url.startsWith(self.location.origin)) return;
+
 	event.respondWith((async () => {
 		try {
 			const netReq = new Request(event.request, { cache: 'no-cache' });
 			const netResp = await fetch(netReq);
-			if (netResp && netResp.ok && event.request.url.startsWith(self.location.origin)) {
+			if (netResp && netResp.ok) {
 				const cache = await caches.open(CACHE_NAME);
 				cache.put(event.request, netResp.clone()).catch(() => {});
 			}
