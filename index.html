@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="ar">
 	<head>
 		<meta charset="utf-8">
@@ -705,13 +705,13 @@ html.ghawth-portrait-blocked #portrait-overlay {
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":2621172,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":2629508,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
 /* One-time pre-boot cleanup of legacy Godot /userfs save data in IndexedDB so game starts cleanly at Stage 1 */
 function resetOldGodotSaveOnce() {
-	var RESET_KEY = 'ghawth_stage1_reset_v1';
+	var RESET_KEY = 'ghawth_lock_reset_v2';
 	try {
 		if (localStorage.getItem(RESET_KEY) === '1') {
 			return Promise.resolve();
