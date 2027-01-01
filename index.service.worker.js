@@ -1,7 +1,23 @@
-﻿// Ghawth Rescue Auto-Updating Network-First PWA Service Worker (v20270101185708)
-const CACHE_NAME = 'ghawth-rescue-v20270101185708';
+﻿// Ghawth Rescue Auto-Updating Network-First PWA Service Worker (v20270101190200)
+const CACHE_NAME = 'ghawth-rescue-v20270101190200';
 const OFFLINE_URL = 'index.offline.html';
-const PRECACHE = ['index.html', 'index.js', 'index.offline.html', 'index.icon.png', 'index.apple-touch-icon.png'];
+const PRECACHE = [
+	'./',
+	'index.html',
+	'index.js',
+	'index.manifest.json',
+	'index.offline.html',
+	'index.icon.png',
+	'index.192x192.png',
+	'index.512x512.png',
+	'index.apple-touch-icon.png',
+];
+
+self.addEventListener('message', (event) => {
+	if (event.data === 'update') {
+		self.skipWaiting();
+	}
+});
 
 self.addEventListener('install', (event) => {
 	self.skipWaiting();
@@ -13,13 +29,15 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
 	event.waitUntil((async () => {
 		const keys = await caches.keys();
-		const hadOldGodotCache = keys.some((k) => k !== CACHE_NAME);
+		const hadOldCache = keys.some((k) => k !== CACHE_NAME);
 		await Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)));
 		await self.clients.claim();
-		if (hadOldGodotCache) {
+		if (hadOldCache) {
 			const clients = await self.clients.matchAll({ type: 'window' });
 			for (const client of clients) {
-				try { client.navigate(client.url); } catch (e) {}
+				try {
+					client.postMessage({ type: 'GHAWTH_SW_UPDATED', version: CACHE_NAME });
+				} catch (e) {}
 			}
 		}
 	})());
@@ -27,11 +45,12 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
 	if (event.request.method !== 'GET') return;
+	if (!event.request.url.startsWith(self.location.origin)) return;
+
 	event.respondWith((async () => {
 		try {
-			const netReq = new Request(event.request, { cache: 'no-cache' });
-			const netResp = await fetch(netReq);
-			if (netResp && netResp.ok && event.request.url.startsWith(self.location.origin)) {
+			const netResp = await fetch(new Request(event.request, { cache: 'no-cache' }));
+			if (netResp && netResp.ok && netResp.type === 'basic') {
 				const cache = await caches.open(CACHE_NAME);
 				cache.put(event.request, netResp.clone()).catch(() => {});
 			}
@@ -40,6 +59,8 @@ self.addEventListener('fetch', (event) => {
 			const cached = await caches.match(event.request);
 			if (cached) return cached;
 			if (event.request.mode === 'navigate') {
+				const cachedHome = await caches.match('./') || await caches.match('index.html');
+				if (cachedHome) return cachedHome;
 				const offline = await caches.match(OFFLINE_URL);
 				if (offline) return offline;
 			}
@@ -47,3 +68,4 @@ self.addEventListener('fetch', (event) => {
 		}
 	})());
 });
+

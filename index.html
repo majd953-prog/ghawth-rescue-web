@@ -1,21 +1,67 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ar">
 	<head>
 		<meta charset="utf-8">
-		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+		<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 		<title>غوث للإنقاذ</title>
+
+		<!-- PWA & Safari Web App Meta Tags -->
+		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png">
+		<link rel="apple-touch-icon" sizes="180x180" href="index.apple-touch-icon.png">
+		<link rel="apple-touch-icon" href="index.apple-touch-icon.png">
+		<link rel="manifest" href="index.manifest.json">
+		<meta name="apple-mobile-web-app-capable" content="yes">
+		<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+		<meta name="apple-mobile-web-app-title" content="غوث للإنقاذ">
+		<meta name="mobile-web-app-capable" content="yes">
+		<meta name="theme-color" content="#0d171c">
+
+		<!-- Early Native PWA Install Capture & Service Worker Registration -->
+		<script>
+window.__deferredInstallPrompt = null;
+window.addEventListener('beforeinstallprompt', function (e) {
+	e.preventDefault();
+	window.__deferredInstallPrompt = e;
+	window.dispatchEvent(new CustomEvent('ghawth:installpromptready'));
+});
+window.addEventListener('appinstalled', function () {
+	window.__deferredInstallPrompt = null;
+	window.dispatchEvent(new CustomEvent('ghawth:appinstalled'));
+});
+if ('serviceWorker' in navigator) {
+	navigator.serviceWorker.register('index.service.worker.js', { scope: './' }).catch(function () {});
+}
+		</script>
+
 		<style>
+:root {
+	--ghawth-bg: #0d171c;
+	--ghawth-panel: rgba(11, 24, 30, 0.88);
+	--ghawth-accent: #18a558;
+	--ghawth-accent-bright: #2ecc71;
+	--ghawth-border: rgba(46, 204, 113, 0.45);
+	--ghawth-text: #f3faf6;
+	--ghawth-muted: #b7d3c4;
+}
+
 html, body, #canvas {
 	margin: 0;
 	padding: 0;
 	border: 0;
+	width: 100%;
+	height: 100%;
 }
 
 body {
-	color: white;
-	background-color: black;
+	color: var(--ghawth-text);
+	background-color: var(--ghawth-bg);
 	overflow: hidden;
 	touch-action: none;
+	-webkit-user-select: none;
+	user-select: none;
+	-webkit-touch-callout: none;
+	overscroll-behavior: none;
+	font-family: 'Segoe UI', Tahoma, 'Noto Sans Arabic', 'Droid Sans', Arial, sans-serif;
 }
 
 #canvas {
@@ -26,6 +72,7 @@ body {
 	outline: none;
 }
 
+/* Godot Loading Status Overlay */
 #status, #status-splash, #status-progress {
 	position: absolute;
 	left: 0;
@@ -38,12 +85,13 @@ body {
 }
 
 #status {
-	background-color: #0d171c;
+	background-color: var(--ghawth-bg);
 	display: flex;
 	flex-direction: column;
 	justify-content: center;
 	align-items: center;
 	visibility: hidden;
+	z-index: 500;
 }
 
 #status-splash {
@@ -71,9 +119,36 @@ body {
 }
 
 #status-progress {
-	bottom: 10%;
+	bottom: 12%;
 	width: 50%;
+	max-width: 360px;
 	margin: 0 auto;
+	accent-color: var(--ghawth-accent-bright);
+}
+
+#status-counter-note {
+	position: absolute;
+	bottom: max(18px, env(safe-area-inset-bottom));
+	left: 50%;
+	transform: translateX(-50%);
+	z-index: 2;
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	padding: 6px 16px;
+	border-radius: 999px;
+	background: rgba(11, 24, 30, 0.82);
+	border: 1px solid rgba(46, 204, 113, 0.35);
+	color: var(--ghawth-muted);
+	font-size: 13px;
+	font-weight: 700;
+	direction: rtl;
+	white-space: nowrap;
+	pointer-events: none;
+}
+
+html.ghawth-rotated-to-landscape #status-counter-note {
+	display: none !important;
 }
 
 #status-notice {
@@ -81,40 +156,610 @@ body {
 	border-radius: 0.5rem;
 	border: 1px solid #9b3943;
 	color: #e0e0e0;
-	font-family: 'Noto Sans', 'Droid Sans', Arial, sans-serif;
-	line-height: 1.3;
+	line-height: 1.4;
 	margin: 0 2rem;
 	overflow: hidden;
 	padding: 1rem;
 	text-align: center;
 	z-index: 1;
 }
+
+.ghawth-counter-dot {
+	width: 7px;
+	height: 7px;
+	border-radius: 50%;
+	background: var(--ghawth-accent-bright);
+	box-shadow: 0 0 8px var(--ghawth-accent-bright);
+	flex-shrink: 0;
+}
+
+.hidden {
+	display: none !important;
+}
+
+/* Portrait Welcome & Rotation Overlay */
+#portrait-overlay {
+	display: none;
+	position: fixed;
+	inset: 0;
+	z-index: 10000;
+	background: radial-gradient(circle at 50% 40%, rgba(17, 41, 48, 0.97) 0%, rgba(8, 16, 21, 0.99) 75%);
+	backdrop-filter: blur(12px);
+	-webkit-backdrop-filter: blur(12px);
+	flex-direction: column;
+	justify-content: center;
+	align-items: center;
+	text-align: center;
+	padding: 24px 20px calc(24px + env(safe-area-inset-bottom));
+	box-sizing: border-box;
+	direction: rtl;
+}
+
+html.ghawth-portrait-blocked #portrait-overlay {
+	display: flex;
+}
+
+@media (orientation: portrait) and (max-width: 900px) {
+	#portrait-overlay {
+		display: flex;
+	}
+}
+
+@media (orientation: landscape) {
+	#portrait-overlay {
+		display: none !important;
+	}
+}
+
+.portrait-card {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 15px;
+	max-width: 350px;
+	width: 100%;
+	padding: 26px 22px 22px;
+	border-radius: 22px;
+	background: rgba(13, 27, 34, 0.88);
+	border: 1px solid rgba(46, 204, 113, 0.42);
+	box-shadow: 0 18px 48px rgba(0, 0, 0, 0.52), 0 0 30px rgba(24, 165, 88, 0.16);
+	box-sizing: border-box;
+}
+
+.portrait-logo {
+	width: 66px;
+	height: 66px;
+	border-radius: 16px;
+	background: #ffffff;
+	padding: 5px;
+	box-shadow: 0 0 24px rgba(46, 204, 113, 0.45);
+	object-fit: contain;
+}
+
+.rotate-icon-wrap {
+	width: 78px;
+	height: 78px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	position: relative;
+}
+
+.rotate-phone-svg {
+	width: 64px;
+	height: 64px;
+	color: var(--ghawth-accent-bright);
+	filter: drop-shadow(0 0 10px rgba(46, 204, 113, 0.55));
+	animation: ghawthRotatePhone 2.2s ease-in-out infinite;
+	transform-origin: center;
+}
+
+@keyframes ghawthRotatePhone {
+	0%, 15% {
+		transform: rotate(0deg);
+	}
+	45%, 70% {
+		transform: rotate(-90deg);
+	}
+	90%, 100% {
+		transform: rotate(0deg);
+	}
+}
+
+.portrait-title {
+	margin: 0;
+	font-size: 19px;
+	font-weight: 800;
+	color: #ffffff;
+	line-height: 1.45;
+}
+
+.portrait-subtitle {
+	margin: 0;
+	font-size: 13px;
+	color: var(--ghawth-muted);
+	line-height: 1.5;
+}
+
+.portrait-actions {
+	width: 100%;
+	display: flex;
+	flex-direction: column;
+	align-items: stretch;
+	gap: 12px;
+	margin-top: 4px;
+}
+
+#portrait-lock-btn {
+	display: none;
+	width: 100%;
+	min-height: 48px;
+	padding: 12px 18px;
+	border-radius: 14px;
+	border: 1px solid rgba(46, 204, 113, 0.6);
+	background: linear-gradient(135deg, var(--ghawth-accent), #117a40);
+	color: #ffffff;
+	font-family: inherit;
+	font-size: 15px;
+	font-weight: 800;
+	cursor: pointer;
+	justify-content: center;
+	align-items: center;
+	gap: 8px;
+	box-sizing: border-box;
+	box-shadow: 0 6px 18px rgba(24, 165, 88, 0.35);
+	transition: transform 0.15s ease, filter 0.15s ease;
+}
+
+#portrait-lock-btn.visible {
+	display: inline-flex;
+}
+
+#portrait-lock-btn:active {
+	transform: scale(0.98);
+	filter: brightness(1.06);
+}
+
+#pwa-install-btn {
+	appearance: none;
+	width: 100%;
+	min-height: 58px;
+	padding: 12px 18px;
+	border-radius: 16px;
+	border: 1.5px solid rgba(46, 204, 113, 0.8);
+	background: linear-gradient(135deg, rgba(24, 165, 88, 0.3), rgba(14, 78, 45, 0.55));
+	color: #ffffff;
+	font-family: inherit;
+	font-size: 16px;
+	font-weight: 800;
+	cursor: pointer;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 12px;
+	box-sizing: border-box;
+	box-shadow: 0 8px 24px rgba(24, 165, 88, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+	transition: transform 0.15s ease, filter 0.15s ease, box-shadow 0.15s ease;
+}
+
+#pwa-install-btn:active {
+	transform: scale(0.97);
+	filter: brightness(1.08);
+}
+
+.pwa-install-icon {
+	width: 34px;
+	height: 34px;
+	border-radius: 9px;
+	background: #ffffff;
+	padding: 3px;
+	object-fit: contain;
+	flex-shrink: 0;
+	box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+}
+
+.portrait-counter-note {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	margin-top: 2px;
+	padding: 6px 16px;
+	border-radius: 999px;
+	background: rgba(255, 255, 255, 0.05);
+	border: 1px solid rgba(46, 204, 113, 0.28);
+	font-size: 13px;
+	font-weight: 700;
+	color: var(--ghawth-text);
+}
 		</style>
-		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
-<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
-<link rel="manifest" href="index.manifest.json">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="غوث للإنقاذ"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#0d171c"><meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"><style>html,body,#canvas{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#0d171c;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;}#rotate-hint{display:none;position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:9999;background:rgba(10,20,26,0.88);color:#fff;border:1px solid rgba(46,204,113,0.7);border-radius:14px;padding:8px 16px;font-family:sans-serif;font-size:14px;direction:rtl;pointer-events:none;white-space:nowrap;}@media (orientation:portrait) and (max-width:900px){#rotate-hint{display:block;}}</style><script>if('serviceWorker' in navigator){navigator.serviceWorker.addEventListener('message',function(e){if(e.data&&e.data.type==='GHAWTH_SW_UPDATED'&&!sessionStorage.getItem('ghawth_reloaded_'+e.data.version)){sessionStorage.setItem('ghawth_reloaded_'+e.data.version,'1');location.reload();}});navigator.serviceWorker.getRegistrations().then(function(regs){regs.forEach(function(r){r.update();if(r.waiting){r.waiting.postMessage('update');}});});}</script><div id="rotate-hint">🔄 يُفضّل تدوير الهاتف للوضع الأفقي</div>
 	</head>
 	<body>
 		<canvas id="canvas">
-			Your browser does not support the canvas tag.
+			المتصفح لا يدعم تشغيل عنصر Canvas.
 		</canvas>
 
 		<noscript>
-			Your browser does not support JavaScript.
+			يتطلب تشغيل اللعبة تفعيل JavaScript في المتصفح.
 		</noscript>
 
+		<!-- Godot Loading Overlay (automatically removed when game starts) -->
 		<div id="status">
-			<img id="status-splash" class="show-image--true fullsize--false use-filter--true" src="index.png" alt="">
+			<img id="status-splash" class="show-image--true fullsize--false use-filter--true" src="index.png" alt="شعار غوث للإنقاذ">
 			<progress id="status-progress"></progress>
+			<div id="status-counter-note" aria-live="polite">
+				<span class="ghawth-counter-dot" aria-hidden="true"></span>
+				<span id="status-counter-text">مرات اللعب: 1001</span>
+			</div>
 			<div id="status-notice"></div>
 		</div>
+
+		<!-- Portrait First Screen Card -->
+		<div id="portrait-overlay" role="dialog" aria-modal="true" aria-labelledby="portrait-title-text">
+			<div class="portrait-card">
+				<img src="index.180x180.png" alt="شعار فريق غوث للإنقاذ" class="portrait-logo">
+				<div class="rotate-icon-wrap" aria-hidden="true">
+					<svg class="rotate-phone-svg" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+						<rect x="20" y="10" width="24" height="44" rx="4.5" stroke="currentColor" stroke-width="3" fill="rgba(46,204,113,0.12)"/>
+						<line x1="29" y1="15" x2="35" y2="15" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+						<circle cx="32" cy="48.5" r="2" fill="currentColor"/>
+						<path d="M12 30C12 19 20 11 30 11" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="3 3"/>
+						<path d="M8.5 26.5L12 31.5L16.5 27.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+					</svg>
+				</div>
+				<h2 id="portrait-title-text" class="portrait-title">الرجاء تدوير الجوال للوضع الأفقي للبدء</h2>
+				<p class="portrait-subtitle">تعمل لعبة غوث للإنقاذ بالوضع الأفقي لتوفير رؤية أوسع وتحكم مريح في مهام الإنقاذ.</p>
+				<div class="portrait-actions">
+					<button type="button" id="portrait-lock-btn">فتح بالوضع الأفقي وملء الشاشة</button>
+					<button type="button" id="pwa-install-btn" class="hidden">
+						<img src="index.180x180.png" alt="" class="pwa-install-icon" aria-hidden="true">
+						<span>تثبيت اللعبة كتطبيق</span>
+					</button>
+				</div>
+				<div id="portrait-counter-note" class="portrait-counter-note" aria-live="polite">
+					<span class="ghawth-counter-dot" aria-hidden="true"></span>
+					<span id="portrait-counter-text">مرات اللعب: 1001</span>
+				</div>
+			</div>
+		</div>
+
+		<script>
+(function () {
+	'use strict';
+
+	/* ==========================================================
+	   0. Service Worker Auto-Update Handling
+	   ========================================================== */
+	if ('serviceWorker' in navigator) {
+		navigator.serviceWorker.addEventListener('message', function (e) {
+			if (e.data && e.data.type === 'GHAWTH_SW_UPDATED' && !sessionStorage.getItem('ghawth_reloaded_' + e.data.version)) {
+				sessionStorage.setItem('ghawth_reloaded_' + e.data.version, '1');
+				sessionStorage.setItem('ghawth_sw_reloading', '1');
+				location.reload();
+			}
+		});
+		navigator.serviceWorker.getRegistrations().then(function (regs) {
+			regs.forEach(function (r) {
+				r.update();
+				if (r.waiting) {
+					r.waiting.postMessage('update');
+				}
+			});
+		}).catch(function () {});
+	}
+
+	/* ==========================================================
+	   1. Play Counter (BASE_OFFSET = 1000, localStorage + Global API)
+	      Displayed only on the initial screen, auto-hidden in landscape / gameplay.
+	   ========================================================== */
+	var BASE_OFFSET = 1000;
+	var COUNTER_CONFIG = {
+		localKey: 'ghawth_rescue_local_plays',
+		globalCacheKey: 'ghawth_rescue_global_plays_cache',
+		// Free, zero-auth counter API (Abacus). Fails silently offline without blocking the game.
+		globalHitUrl: 'https://abacus.jasoncameron.dev/hit/majd953-ghawth-rescue-web/plays',
+		globalGetUrl: 'https://abacus.jasoncameron.dev/get/majd953-ghawth-rescue-web/plays',
+		timeoutMs: 4000
+	};
+
+	var portraitCounterTextEl = document.getElementById('portrait-counter-text');
+	var statusCounterTextEl = document.getElementById('status-counter-text');
+
+	var localPlays = 1;
+	var globalPlays = null;
+	var isSwReload = false;
+
+	try {
+		isSwReload = sessionStorage.getItem('ghawth_sw_reloading') === '1';
+		if (isSwReload) {
+			sessionStorage.removeItem('ghawth_sw_reloading');
+		}
+	} catch (e) {}
+
+	try {
+		var savedLocal = parseInt(localStorage.getItem(COUNTER_CONFIG.localKey) || '0', 10);
+		if (isNaN(savedLocal) || savedLocal < 0) savedLocal = 0;
+		localPlays = isSwReload ? Math.max(1, savedLocal) : (savedLocal + 1);
+		localStorage.setItem(COUNTER_CONFIG.localKey, String(localPlays));
+
+		var cachedGlobal = parseInt(localStorage.getItem(COUNTER_CONFIG.globalCacheKey) || '0', 10);
+		if (!isNaN(cachedGlobal) && cachedGlobal > 0) {
+			globalPlays = cachedGlobal;
+		}
+	} catch (e) {
+		localPlays = 1;
+	}
+
+	function getDisplayCount() {
+		var actual = (typeof globalPlays === 'number' && globalPlays > 0) ? globalPlays : localPlays;
+		return BASE_OFFSET + actual;
+	}
+
+	function renderPlayCounter() {
+		var text = 'مرات اللعب: ' + String(getDisplayCount());
+		if (portraitCounterTextEl) portraitCounterTextEl.textContent = text;
+		if (statusCounterTextEl) statusCounterTextEl.textContent = text;
+	}
+
+	renderPlayCounter();
+
+	// Non-blocking global visit count fetch (never disrupts offline play)
+	function syncGlobalCounter() {
+		if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+		if (typeof fetch !== 'function') return;
+
+		var url = isSwReload ? COUNTER_CONFIG.globalGetUrl : COUNTER_CONFIG.globalHitUrl;
+		var controller = typeof AbortController === 'function' ? new AbortController() : null;
+		var timer = controller ? setTimeout(function () { controller.abort(); }, COUNTER_CONFIG.timeoutMs) : null;
+
+		fetch(url, {
+			method: 'GET',
+			cache: 'no-store',
+			signal: controller ? controller.signal : undefined
+		})
+			.then(function (res) {
+				if (!res.ok) throw new Error('HTTP ' + res.status);
+				return res.json();
+			})
+			.then(function (data) {
+				var val = data && (typeof data.value === 'number' ? data.value : (typeof data.count === 'number' ? data.count : null));
+				if (typeof val === 'number' && val > 0) {
+					globalPlays = val;
+					try {
+						localStorage.setItem(COUNTER_CONFIG.globalCacheKey, String(val));
+					} catch (e) {}
+					renderPlayCounter();
+				}
+			})
+			.catch(function () {
+				// Offline or API unreachable: silently keep localStorage counter + BASE_OFFSET
+			})
+			.finally(function () {
+				if (timer) clearTimeout(timer);
+			});
+	}
+
+	syncGlobalCounter();
+
+	// Expose helper for optional Godot JavaScriptBridge integration
+	window.ghawthPlayCounter = {
+		baseOffset: BASE_OFFSET,
+		getDisplayCount: getDisplayCount,
+		getLocalCount: function () { return BASE_OFFSET + localPlays; },
+		getGlobalCount: function () { return typeof globalPlays === 'number' ? (BASE_OFFSET + globalPlays) : null; },
+		incrementLocal: function () {
+			localPlays += 1;
+			try { localStorage.setItem(COUNTER_CONFIG.localKey, String(localPlays)); } catch (e) {}
+			renderPlayCounter();
+			return getDisplayCount();
+		}
+	};
+
+	/* ==========================================================
+	   2. Landscape Orientation Lock (Android Chrome) + Portrait First Screen
+	   ========================================================== */
+	var ua = navigator.userAgent || '';
+	var isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+	var isAndroid = /Android/i.test(ua);
+	var isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || window.matchMedia('(pointer: coarse)').matches;
+	var isMobile = isIOS || isAndroid || (isTouchDevice && Math.min(window.innerWidth, window.innerHeight) <= 900);
+
+	var portraitLockBtn = document.getElementById('portrait-lock-btn');
+	var wasPortraitBlocked = false;
+
+	function lockLandscapeOnly() {
+		if (screen.orientation && typeof screen.orientation.lock === 'function') {
+			return screen.orientation.lock('landscape').catch(function () {});
+		}
+		return Promise.resolve();
+	}
+
+	function requestFullscreenAndLandscape() {
+		var root = document.documentElement;
+		var fsReq = root.requestFullscreen || root.webkitRequestFullscreen || root.msRequestFullscreen;
+		if (fsReq && !document.fullscreenElement && !document.webkitFullscreenElement) {
+			try {
+				var p = fsReq.call(root, { navigationUI: 'hide' });
+				if (p && typeof p.then === 'function') {
+					return p.then(lockLandscapeOnly).catch(lockLandscapeOnly);
+				}
+			} catch (e) {}
+		}
+		return lockLandscapeOnly();
+	}
+
+	function updateOrientationState() {
+		var isPortrait = window.innerHeight > window.innerWidth;
+		var shouldBlock = isPortrait && (isMobile || window.innerWidth <= 900);
+		document.documentElement.classList.toggle('ghawth-portrait-blocked', shouldBlock);
+
+		if (shouldBlock) {
+			wasPortraitBlocked = true;
+		} else if (wasPortraitBlocked) {
+			// User rotated from portrait into landscape: hide initial screen counter immediately
+			document.documentElement.classList.add('ghawth-rotated-to-landscape');
+		}
+
+		if (portraitLockBtn) {
+			var canLock = isAndroid && !isIOS && screen.orientation && typeof screen.orientation.lock === 'function';
+			portraitLockBtn.classList.toggle('visible', shouldBlock && canLock);
+		}
+	}
+
+	updateOrientationState();
+	window.addEventListener('resize', updateOrientationState);
+	window.addEventListener('orientationchange', function () {
+		updateOrientationState();
+		setTimeout(updateOrientationState, 150);
+	});
+	if (screen.orientation && typeof screen.orientation.addEventListener === 'function') {
+		screen.orientation.addEventListener('change', updateOrientationState);
+	}
+	try {
+		var portraitMq = window.matchMedia('(orientation: portrait)');
+		if (portraitMq.addEventListener) {
+			portraitMq.addEventListener('change', updateOrientationState);
+		} else if (portraitMq.addListener) {
+			portraitMq.addListener(updateOrientationState);
+		}
+	} catch (e) {}
+
+	// Attempt silent landscape lock on startup (works in installed fullscreen/standalone PWAs)
+	lockLandscapeOnly();
+
+	// Lock landscape whenever entering fullscreen
+	document.addEventListener('fullscreenchange', function () {
+		if (document.fullscreenElement) lockLandscapeOnly();
+	});
+	document.addEventListener('webkitfullscreenchange', function () {
+		if (document.webkitFullscreenElement) lockLandscapeOnly();
+	});
+
+	if (portraitLockBtn) {
+		portraitLockBtn.addEventListener('click', function () {
+			requestFullscreenAndLandscape();
+		});
+	}
+
+	// On Android Chrome: automatically attempt fullscreen + landscape lock on first game touch
+	if (isAndroid && !isIOS) {
+		var orientationLockTriggered = false;
+		var onFirstGameTouch = function (ev) {
+			if (orientationLockTriggered) return;
+			if (ev.target && ev.target.closest && ev.target.closest('#pwa-install-btn')) {
+				return;
+			}
+			orientationLockTriggered = true;
+			requestFullscreenAndLandscape();
+			window.removeEventListener('pointerdown', onFirstGameTouch, true);
+			window.removeEventListener('touchend', onFirstGameTouch, true);
+		};
+		window.addEventListener('pointerdown', onFirstGameTouch, true);
+		window.addEventListener('touchend', onFirstGameTouch, true);
+	}
+
+	/* ==========================================================
+	   3. Native-Only PWA Install Button (beforeinstallprompt)
+	      Shown ONLY when native install prompt is ready; no instructional popups.
+	   ========================================================== */
+	var isStandalone =
+		window.matchMedia('(display-mode: standalone)').matches ||
+		window.matchMedia('(display-mode: fullscreen)').matches ||
+		window.navigator.standalone === true ||
+		document.referrer.indexOf('android-app://') !== -1;
+
+	var installBtn = document.getElementById('pwa-install-btn');
+
+	function syncInstallButton() {
+		if (!installBtn) return;
+		if (!isStandalone && window.__deferredInstallPrompt) {
+			installBtn.classList.remove('hidden');
+		} else {
+			installBtn.classList.add('hidden');
+		}
+	}
+
+	syncInstallButton();
+	window.addEventListener('ghawth:installpromptready', syncInstallButton);
+	window.addEventListener('ghawth:appinstalled', syncInstallButton);
+
+	if (installBtn) {
+		installBtn.addEventListener('click', function (ev) {
+			ev.stopPropagation();
+			var promptEvent = window.__deferredInstallPrompt;
+			if (!promptEvent) {
+				syncInstallButton();
+				return;
+			}
+			window.__deferredInstallPrompt = null;
+			promptEvent.prompt();
+			promptEvent.userChoice.then(function () {
+				syncInstallButton();
+			}).catch(function () {
+				syncInstallButton();
+			});
+		});
+	}
+}());
+		</script>
 
 		<script src="index.js"></script>
 		<script>
 const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":2621172,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
+
+/* One-time pre-boot cleanup of legacy Godot /userfs save data in IndexedDB so game starts cleanly at Stage 1 */
+function resetOldGodotSaveOnce() {
+	var RESET_KEY = 'ghawth_stage1_reset_v1';
+	try {
+		if (localStorage.getItem(RESET_KEY) === '1') {
+			return Promise.resolve();
+		}
+	} catch (e) {
+		return Promise.resolve();
+	}
+
+	if (typeof indexedDB === 'undefined') {
+		try { localStorage.setItem(RESET_KEY, '1'); } catch (e) {}
+		return Promise.resolve();
+	}
+
+	function deleteDb(name) {
+		return new Promise(function (resolve) {
+			try {
+				var req = indexedDB.deleteDatabase(name);
+				req.onsuccess = function () { resolve(); };
+				req.onerror = function () { resolve(); };
+				req.onblocked = function () { resolve(); };
+			} catch (e) {
+				resolve();
+			}
+		});
+	}
+
+	var cleanup = (typeof indexedDB.databases === 'function'
+		? indexedDB.databases().then(function (dbs) {
+			var names = ['/userfs', 'userfs'];
+			(dbs || []).forEach(function (db) {
+				if (db && db.name && db.name.indexOf('userfs') !== -1 && names.indexOf(db.name) === -1) {
+					names.push(db.name);
+				}
+			});
+			return Promise.all(names.map(deleteDb));
+		}).catch(function () {
+			return deleteDb('/userfs');
+		})
+		: deleteDb('/userfs')
+	).then(function () {
+		try { localStorage.setItem(RESET_KEY, '1'); } catch (e) {}
+	});
+
+	return Promise.race([
+		cleanup,
+		new Promise(function (resolve) { setTimeout(resolve, 1500); })
+	]);
+}
 
 (function () {
 	const statusOverlay = document.getElementById('status');
@@ -200,16 +845,18 @@ const engine = new Engine(GODOT_CONFIG);
 		}
 	} else {
 		setStatusMode('progress');
-		engine.startGame({
-			'onProgress': function (current, total) {
-				if (current > 0 && total > 0) {
-					statusProgress.value = current;
-					statusProgress.max = total;
-				} else {
-					statusProgress.removeAttribute('value');
-					statusProgress.removeAttribute('max');
-				}
-			},
+		resetOldGodotSaveOnce().then(function () {
+			return engine.startGame({
+				'onProgress': function (current, total) {
+					if (current > 0 && total > 0) {
+						statusProgress.value = current;
+						statusProgress.max = total;
+					} else {
+						statusProgress.removeAttribute('value');
+						statusProgress.removeAttribute('max');
+					}
+				},
+			});
 		}).then(() => {
 			setStatusMode('hidden');
 		}, displayFailureNotice);
@@ -218,4 +865,3 @@ const engine = new Engine(GODOT_CONFIG);
 		</script>
 	</body>
 </html>
-
